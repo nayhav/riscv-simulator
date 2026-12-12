@@ -1,6 +1,6 @@
 # Linux verification
 
-The Linux verification workflow runs native Debug and Release CTest, the GNU sample image check, and the Spike proof and differential suite on GitHub-hosted `ubuntu-24.04` runners. The Spike job builds one pinned reference executable and uses it for both checks. [Linux verification workflow](../.github/workflows/linux-verification.yml)
+The Linux verification workflow runs native Debug and Release CTest, the GNU sample image check, the Spike proof and differential suite, and the Wasm browser tests on GitHub-hosted `ubuntu-24.04` runners. The Spike job builds one pinned reference executable and uses it for both checks. The browser job builds the static site with Emscripten 4.0.21 and runs the headless Chromium project against it under `/riscsim/`. [Linux verification workflow](../.github/workflows/linux-verification.yml) · [Browser build and tests](browser.md)
 
 On Ubuntu 24.04.5 under WSL 2, all seven native CTest tests passed in both Debug and Release with GCC 13.3.0. GNU binutils 2.42 reproduced all three sample images byte-for-byte. [Sample image checks](../samples/README.md#gnu-assembly-check)
 

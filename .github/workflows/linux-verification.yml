@@ -55,6 +55,39 @@ jobs:
       - name: Compare all three assembled images
         run: cmake -P samples/images.cmake
 
+  browser:
+    name: Wasm browser debugger (Chromium)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Build native CLI for sample parity
+        run: |
+          cmake --preset native-release
+          cmake --build --preset native-release --target riscsim
+      - name: Build and stage the static site with Emscripten 4.0.21
+        run: |
+          git init build/emsdk
+          git -C build/emsdk fetch --depth 1 https://github.com/emscripten-core/emsdk.git b2436aafa7351ee1b581f15841f1b45ed716a279
+          git -C build/emsdk checkout --detach FETCH_HEAD
+          build/emsdk/emsdk install 4.0.21
+          build/emsdk/emsdk activate 4.0.21
+          source build/emsdk/emsdk_env.sh
+          emcc --version
+          emcmake cmake --preset wasm -G Ninja
+          cmake --build --preset wasm
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: '22.16.0'
+      - name: Run browser integration tests under a repository subpath
+        run: |
+          node --version
+          npm --prefix tests/web ci
+          node tests/web/node_modules/@playwright/test/cli.js install --with-deps chromium
+          npm --prefix tests/web test -- --project=chromium
+
   spike-proof:
     name: Spike proof and differential suite
     runs-on: ubuntu-24.04

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Step through RV32I sample programs and inspect registers, breakpoints, and memory in your browser.">
+  <title>RISC-V Debugger</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to debugger</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <div class="wordmark"><span class="mark" aria-hidden="true">RV</span> riscsim</div>
+      <span class="architecture">RV32I subset</span>
+    </div>
+  </header>
+
+  <main class="shell" id="workspace" tabindex="-1">
+    <div class="intro">
+      <h1>RISC-V Debugger</h1>
+      <p>Step through an instruction, follow a register change, and see what your program writes to memory.</p>
+    </div>
+
+    <section class="panel program" aria-labelledby="program-heading">
+      <h2 id="program-heading">Choose a program</h2>
+      <div class="sample">
+        <div>
+          <label for="sample">Sample program</label>
+          <div class="button-row">
+            <select id="sample" aria-describedby="sample-description sample-result">
+              <option value="sum_loop">Sum loop</option>
+              <option value="byte_lanes">Byte lanes</option>
+              <option value="call_return">Call and return</option>
+            </select>
+            <button id="load-sample" type="button" aria-disabled="true">Load sample</button>
+          </div>
+        </div>
+        <div class="sample-guide">
+          <p id="sample-description">The loop adds the integers 1 through 10 and stores the sum in RAM.</p>
+          <p id="sample-result"><strong>Expected</strong> <span id="sample-expected">x10 = 55 and the first data byte is 37 (hex).</span></p>
+        </div>
+      </div>
+      <details class="source">
+        <summary>Load your own program</summary>
+        <div class="source-grid">
+          <form id="file-form">
+            <label for="program-file">Upload a .hex or .bin file</label>
+            <input type="file" id="program-file" accept=".hex,.bin">
+            <p class="hint">Use an ASCII hex listing or raw little-endian instruction bytes.</p>
+            <button id="load-file" type="submit" aria-disabled="true">Load file</button>
+          </form>
+          <form id="paste-form">
+            <label for="hex-source">Paste hex instructions</label>
+            <textarea id="hex-source" rows="3" spellcheck="false" autocomplete="off"
+              placeholder="00a00093&#10;00100073" aria-describedby="hex-help"></textarea>
+            <p class="hint" id="hex-help">One eight-digit word per line. An optional 0x prefix and # comments are allowed.</p>
+            <button id="load-paste" type="submit" aria-disabled="true">Load hex</button>
+          </form>
+        </div>
+      </details>
+      <p id="loading" class="feedback" role="status">Starting the debugger… Open the staged site through an HTTP server.</p>
+      <p id="feedback" class="feedback" role="status"></p>
+      <p id="error" class="feedback error" role="alert"></p>
+      <button id="retry" type="button" hidden>Reload debugger</button>
+      <noscript><p>This debugger needs JavaScript to start its WebAssembly Worker.</p></noscript>
+    </section>
+
+    <section class="execution" aria-labelledby="execution-heading">
+      <div class="execution-top">
+        <div class="execution-title">
+          <h2 id="execution-heading">Execution</h2>
+          <p id="active-program">No program loaded</p>
+        </div>
+        <p class="run-state" id="execution-state" data-reason="no-program" role="status">Waiting for debugger</p>
+      </div>
+      <p class="fault-details" id="fault-details" role="status"></p>
+      <div class="execution-controls">
+        <div class="button-row">
+          <button id="step" type="button" aria-disabled="true">Step</button>
+          <button id="run" type="button" class="primary" aria-disabled="true">Run</button>
+          <button id="pause" type="button" aria-disabled="true">Pause</button>
+          <button id="reset" type="button" aria-disabled="true">Reset</button>
+        </div>
+        <form id="run-form">
+          <label for="budget">Run budget</label>
+          <input id="budget" type="text" inputmode="numeric" autocomplete="off" aria-describedby="budget-help budget-error">
+          <span id="budget-help" class="sr-only">Maximum instructions to retire on each run. Enter a positive 64-bit decimal integer.</span>
+        </form>
+      </div>
+      <p class="fault-details" id="budget-error" role="alert"></p>
+      <dl class="metrics">
+        <div><dt>Program counter</dt><dd id="pc">—</dd></div>
+        <div><dt>Current instruction</dt><dd id="current-instruction">—</dd></div>
+        <div><dt>Retired instructions</dt><dd id="retired">—</dd></div>
+      </dl>
+    </section>
+
+    <div class="inspectors">
+      <section class="panel disassembly" aria-labelledby="disassembly-heading">
+        <div class="section-heading">
+          <h2 id="disassembly-heading">Disassembly</h2>
+          <span class="hint">Around the program counter</span>
+        </div>
+        <table class="instructions" aria-labelledby="disassembly-heading">
+          <thead><tr><th scope="col">Address</th><th scope="col">Instruction</th><th scope="col">Word</th></tr></thead>
+          <tbody id="instructions"><tr><td colspan="3">Load a program to view instructions.</td></tr></tbody>
+        </table>
+      </section>
+
+      <section class="panel registers" aria-labelledby="registers-heading">
+        <div class="section-heading">
+          <h2 id="registers-heading">Registers</h2>
+          <span class="hint"><span class="change-key" aria-hidden="true">*</span> Changed</span>
+        </div>
+        <dl id="registers" class="register-grid" aria-labelledby="registers-heading"></dl>
+      </section>
+
+      <section class="panel breakpoints" aria-labelledby="breakpoints-heading">
+        <h2 id="breakpoints-heading">Breakpoints</h2>
+        <p class="hint" id="breakpoint-help">Run stops before executing a marked instruction. Step executes one instruction at the current PC.</p>
+        <form id="breakpoint-form">
+          <label for="breakpoint-address">Breakpoint address</label>
+          <div class="button-row">
+            <input id="breakpoint-address" type="text" placeholder="0x80000008" spellcheck="false" autocomplete="off"
+              aria-describedby="breakpoint-help breakpoint-error">
+            <button id="add-breakpoint" type="submit" aria-disabled="true">Add breakpoint</button>
+          </div>
+        </form>
+        <p id="breakpoint-error" class="feedback error" role="alert"></p>
+        <p id="breakpoint-feedback" class="feedback" role="status"></p>
+        <p id="no-breakpoints" class="hint breakpoint-list">No breakpoints set.</p>
+        <ul id="breakpoint-list" class="breakpoint-list" aria-label="Active breakpoints"></ul>
+      </section>
+
+      <section class="panel memory" aria-labelledby="memory-heading">
+        <div class="section-heading">
+          <h2 id="memory-heading">Memory</h2>
+          <span class="hint">Hex bytes, ascending addresses</span>
+        </div>
+        <div class="memory-controls">
+          <form id="memory-form">
+            <label for="memory-address">Memory address</label>
+            <div class="button-row">
+              <input id="memory-address" type="text" spellcheck="false" autocomplete="off" aria-describedby="memory-map memory-error">
+              <button id="go-memory" type="submit" aria-disabled="true">Go</button>
+            </div>
+          </form>
+          <div class="button-row">
+            <button id="text-memory" type="button" aria-disabled="true">Text</button>
+            <button id="data-memory" type="button" aria-disabled="true">Data</button>
+            <button id="prev-memory" type="button" aria-label="Previous memory page" aria-disabled="true">‹</button>
+            <button id="next-memory" type="button" aria-label="Next memory page" aria-disabled="true">›</button>
+          </div>
+        </div>
+        <p id="memory-map" class="hint"></p>
+        <p id="memory-error" class="feedback error" role="alert"></p>
+        <table class="hex-memory" aria-labelledby="memory-heading">
+          <thead>
+            <tr><th scope="col">Address</th><th scope="col">+0</th><th scope="col">+1</th><th scope="col">+2</th>
+              <th scope="col">+3</th><th scope="col">+4</th><th scope="col">+5</th><th scope="col">+6</th><th scope="col">+7</th></tr>
+          </thead>
+          <tbody id="memory"><tr><td colspan="9">Waiting for debugger.</td></tr></tbody>
+        </table>
+      </section>
+    </div>
+    <p class="footer">This simulator executes a supported RV32I subset and uses EBREAK as a simulator-specific halt.</p>
+  </main>
+</body>
+</html>

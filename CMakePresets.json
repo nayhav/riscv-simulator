@@ -21,11 +21,17 @@
       "name": "native-release",
       "inherits": "native",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "wasm",
+      "inherits": "native",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "MinSizeRel" }
     }
   ],
   "buildPresets": [
     { "name": "native-debug", "configurePreset": "native-debug" },
-    { "name": "native-release", "configurePreset": "native-release" }
+    { "name": "native-release", "configurePreset": "native-release" },
+    { "name": "wasm", "configurePreset": "wasm", "targets": ["stage_site"] }
   ],
   "testPresets": [
     { "name": "native-debug", "configurePreset": "native-debug" },
