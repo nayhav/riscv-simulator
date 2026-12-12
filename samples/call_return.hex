@@ -1,0 +1,5 @@
+02800513 # addi x10, x0, 40
+008000ef # jal x1, add_two
+00100073 # ebreak
+00250513 # add_two: addi x10, x10, 2
+00008067 # jalr x0, 0(x1)

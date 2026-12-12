@@ -1,0 +1,81 @@
+name: Linux verification
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Native CTest (${{ matrix.preset }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [native-debug, native-release]
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Install native tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build
+          g++ --version
+          cmake --version
+          ninja --version
+      - name: Configure, build and run CTest
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          cmake --preset "$PRESET"
+          cmake --build --preset "$PRESET"
+          ctest --preset "$PRESET" --output-on-failure
+
+  samples:
+    name: GNU sample assembly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Install cross-binutils
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake binutils-riscv64-unknown-elf
+          riscv64-unknown-elf-as --version
+          riscv64-unknown-elf-ld --version
+          riscv64-unknown-elf-objcopy --version
+      - name: Compare all three assembled images
+        run: cmake -P samples/images.cmake
+
+  spike-proof:
+    name: Live Spike fixture proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Install Spike build and fixture tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git device-tree-compiler python3 binutils-riscv64-unknown-elf
+      - name: Build pinned Spike and run the proof
+        run: bash tests/differential/proof/verify-linux.sh
+      - name: Retain proof records
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: spike-proof-records
+          path: |
+            build/spike-proof/setup-*/toolchain.txt
+            build/spike-proof/setup-*/build.log
+            build/spike-proof/run-*/
+          if-no-files-found: warn

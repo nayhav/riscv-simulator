@@ -1,0 +1,8 @@
+00a00093 # addi x1, x0, 10
+00000513 # addi x10, x0, 0
+00150533 # loop: add x10, x10, x1
+fff08093 # addi x1, x1, -1
+fe009ce3 # bne x1, x0, loop
+800042b7 # lui x5, 0x80004
+00a2a023 # sw x10, 0(x5)
+00100073 # ebreak
