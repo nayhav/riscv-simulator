@@ -2,6 +2,11 @@ name: Linux verification
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_pages:
+        description: Publish the verified browser build to GitHub Pages from main
+        type: boolean
+        default: false
   pull_request:
   push:
     branches: [main]
@@ -87,6 +92,11 @@ jobs:
           npm --prefix tests/web ci
           node tests/web/node_modules/@playwright/test/cli.js install --with-deps chromium
           npm --prefix tests/web test -- --project=chromium
+      - name: Upload tested site for GitHub Pages
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_pages }}
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/wasm/site
 
   spike-proof:
     name: Spike proof and differential suite
@@ -117,3 +127,23 @@ jobs:
             build/spike-proof/run-*/
             build/spike-differential/run-*/
           if-no-files-found: warn
+
+  deploy-pages:
+    name: Deploy verified site to GitHub Pages
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_pages }}
+    needs: [native, samples, browser, spike-proof]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy tested site
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

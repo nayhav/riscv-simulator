@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Step through RV32I sample programs and inspect registers, breakpoints, and memory in your browser.">
-  <title>RISC-V Debugger</title>
+  <meta name="description" content="Run and step through programs for a 37-instruction RV32I subset. Inspect registers and memory and set breakpoints in your browser.">
+  <title>RISC-V Simulator and Debugger</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.mjs"></script>
 </head>
@@ -20,8 +20,8 @@
 
   <main class="shell" id="workspace" tabindex="-1">
     <div class="intro">
-      <h1>RISC-V Debugger</h1>
-      <p>Step through an instruction, follow a register change, and see what your program writes to memory.</p>
+      <h1>RISC-V Simulator and Debugger</h1>
+      <p>Run or step through programs for a subset of RV32I. Try a sample or load your own instruction image, then set breakpoints and inspect registers and memory.</p>
     </div>
 
     <section class="panel program" aria-labelledby="program-heading">
@@ -39,8 +39,9 @@
           </div>
         </div>
         <div class="sample-guide">
-          <p id="sample-description">The loop adds the integers 1 through 10 and stores the sum in RAM.</p>
-          <p id="sample-result"><strong>Expected</strong> <span id="sample-expected">x10 = 55 and the first data byte is 37 (hex).</span></p>
+          <p id="sample-description">Add the integers 1 through 10 and store the sum in RAM.</p>
+          <p id="sample-result"><strong>At halt</strong> <span id="sample-expected">x10 = 0x00000037 (55). Data starts with 37 00 00 00 (hex).</span></p>
+          <p><a id="sample-download" href="./samples/sum_loop.hex" download>Download selected sample (.hex)</a></p>
         </div>
       </div>
       <details class="source">
@@ -61,7 +62,7 @@
           </form>
         </div>
       </details>
-      <p id="loading" class="feedback" role="status">Starting the debugger… Open the staged site through an HTTP server.</p>
+      <p id="loading" class="feedback" role="status">Starting the debugger…</p>
       <p id="feedback" class="feedback" role="status"></p>
       <p id="error" class="feedback error" role="alert"></p>
       <button id="retry" type="button" hidden>Reload debugger</button>
@@ -166,7 +167,7 @@
         </table>
       </section>
     </div>
-    <p class="footer">This simulator executes a supported RV32I subset and uses EBREAK as a simulator-specific halt.</p>
+    <p class="footer">The simulator executes 37 RV32I instructions and halts at <code>EBREAK</code>, leaving the program counter on that instruction.</p>
   </main>
 </body>
 </html>

@@ -35,4 +35,4 @@ The build log, host tool versions, and applied patch name are saved under `build
 
 ## Run on GitHub Actions
 
-Open **Actions → Linux verification → Run workflow** on GitHub. Pushes to `main` and pull requests also trigger the workflow. The Spike job uploads available build, proof, and differential artifacts as `spike-proof-records`, including on failure. [Manual workflow runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+Open **Actions → Linux verification → Run workflow** on GitHub. Leave **Publish the verified browser build to GitHub Pages from main** unchecked for a verification-only run. Pushes to `main` and pull requests also run verification. The Spike job uploads available build, proof, and differential artifacts as `spike-proof-records`, including on failure. [Manual workflow runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) · [Publishing a verified browser build](deployment.md)

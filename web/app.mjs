@@ -1,22 +1,23 @@
 const byId = (id) => document.getElementById(id);
 const hex = (value) => `0x${value.toString(16).padStart(8, "0")}`;
 const byteHex = (value) => value.toString(16).padStart(2, "0");
+const samplePath = (key) => `./samples/${key}.hex`;
 
 const samples = {
   sum_loop: {
     name: "Sum loop",
-    description: "The loop adds the integers 1 through 10 and stores the sum in RAM.",
-    expected: "x10 = 55 and the first data byte is 37 (hex).",
+    description: "Add the integers 1 through 10 and store the sum in RAM.",
+    expected: "x10 = 0x00000037 (55). Data starts with 37 00 00 00 (hex).",
   },
   byte_lanes: {
     name: "Byte lanes",
-    description: "Store a word and compare reads with different widths and signedness.",
-    expected: "Data begins 01 7f ff 80. x10 = 0xffffffff and x11 = 0x000000ff.",
+    description: "Store a word, then compare word loads with signed and unsigned byte and halfword loads.",
+    expected: "Data starts with 01 7f ff 80 (hex). The signed byte in x10 is 0xffffffff and the unsigned byte in x11 is 0x000000ff.",
   },
   call_return: {
     name: "Call and return",
-    description: "Follow JAL into a subroutine and JALR back to the caller.",
-    expected: "x10 = 42 and x1 holds the return address 0x80000008.",
+    description: "Use JAL to call a subroutine that adds two, then JALR to return to the caller.",
+    expected: "x10 = 0x0000002a (42) and x1 holds the return address 0x80000008.",
   },
 };
 
@@ -299,7 +300,7 @@ async function loadProgram(name, binary, readBytes) {
 
 function loadSample(key) {
   loadProgram(samples[key].name, false, async () => {
-    const response = await fetch(new URL(`./samples/${key}.hex`, import.meta.url));
+    const response = await fetch(new URL(samplePath(key), import.meta.url));
     if (!response.ok) throw new Error(`Sample request returned HTTP ${response.status}. Check that the samples directory is staged.`);
     return new Uint8Array(await response.arrayBuffer());
   });
@@ -309,6 +310,7 @@ byId("sample").addEventListener("change", ({ target }) => {
   const sample = samples[target.value];
   updateText("sample-description", sample.description);
   updateText("sample-expected", sample.expected);
+  byId("sample-download").setAttribute("href", samplePath(target.value));
 });
 onButton("load-sample", () => loadSample(byId("sample").value));
 

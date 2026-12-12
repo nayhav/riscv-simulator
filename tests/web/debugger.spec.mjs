@@ -71,14 +71,17 @@ async function expectParity(page, sample, commands) {
 }
 
 for (const [sample, name, expected] of [
-  ["sum_loop", "Sum loop", "x10 = 55"],
+  ["sum_loop", "Sum loop", "x10 = 0x00000037 (55)"],
   ["byte_lanes", "Byte lanes", "01 7f ff 80"],
-  ["call_return", "Call and return", "x10 = 42"],
+  ["call_return", "Call and return", "x10 = 0x0000002a (42)"],
 ]) {
   test(`${name} matches the native CLI at load, step, and halt`, async ({ page }) => {
     await openDebugger(page);
     await page.getByLabel("Sample program").selectOption(sample);
     await expect(page.locator("#sample-expected")).toContainText(expected);
+    const download = page.getByRole("link", { name: "Download selected sample (.hex)" });
+    await expect(download).toHaveAttribute("href", `./samples/${sample}.hex`);
+    await expect(download).toHaveAttribute("download", "");
     await click(page, "Load sample");
     await expect(page.locator("#active-program")).toHaveText(name);
     await expectParity(page, sample, []);
@@ -101,6 +104,7 @@ test("subpath assets and keyboard controls work at a narrow viewport", async ({ 
   expect((await request.get("/")).status()).toBe(404);
   await page.setViewportSize({ width: 320, height: 800 });
   await openDebugger(page);
+  await expect(page).toHaveTitle("RISC-V Simulator and Debugger");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to debugger" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -109,6 +113,8 @@ test("subpath assets and keyboard controls work at a narrow viewport", async ({ 
   await expect(page.getByLabel("Sample program")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Load sample" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Download selected sample (.hex)" })).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   const step = page.getByRole("button", { name: "Step", exact: true });

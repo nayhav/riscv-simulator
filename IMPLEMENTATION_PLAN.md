@@ -68,7 +68,7 @@ tests/integration/             Native program and CLI transcript checks
 tests/differential/            Spike harness, fixtures, and reference runner
 tests/web/                     Browser integration tests and test dependencies
 docs/                          ISA contract, architecture, verification, deployment
-.github/workflows/             CI and Pages deployment after a repository exists
+.github/workflows/             CI and opt-in GitHub Pages deployment
 README.md                      Quickstart, demo URL, and documentation links
 ```
 
@@ -107,7 +107,7 @@ Use **Spike**, the RISC-V ISA simulator maintained under `riscv-software-src`. T
 - **Native** — C++20, CMake 3.25+, Ninja, and CTest. Use MSVC on Windows and GCC on Ubuntu, with a Linux Clang AddressSanitizer/UndefinedBehaviorSanitizer preset. Native targets have no third-party runtime or test dependencies. Plan commands such as `cmake --preset native-debug`, `cmake --build --preset native-debug`, and `ctest --preset native-debug --output-on-failure`. [CMake preset documentation](https://cmake.org/cmake/help/v3.25/manual/cmake-presets.7.html)
 - **Wasm** — Use Emscripten SDK 4.0.21 and `emcmake cmake --preset wasm -G Ninja` to configure the same CMake project in a separate build directory. Build the preset to stage the modularized ES module glue, `.wasm`, page assets, and sample images. The dedicated Worker uses a single Wasm instance with no shared memory. Node and Playwright are required only for browser tests. [Browser build and tests](docs/browser.md) · [Emscripten CMake build guidance](https://emscripten.org/docs/compiling/Building-Projects.html)
 - **CI** — The Linux workflow defines independent native CTest, GNU sample image, Spike, and Wasm/Chromium jobs on Ubuntu 24.04. The Spike job builds the pin once with the GCC 13 patch and retains build, proof, and comparison artifacts. The browser job stages the site and tests it under a repository subpath. Windows CI, Linux sanitizer CI, and Spike build caching remain pending. [Linux verification](docs/linux-verification.md)
-- **Deployment** — Stage the page, modules, `.wasm`, and samples in `build/wasm/site/`. Use relative asset URLs and verify loading under a repository subpath with `application/wasm` over HTTP. Document local preview with `python -m http.server --directory build/wasm/site 8000`. Default to GitHub Pages after the user chooses a destination. A default-branch workflow should publish the tested static artifact through the Pages upload and deploy actions. No backend services are needed. [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+- **Deployment** — The build stages the page, modules, `.wasm`, and samples in `build/wasm/site/`. Chromium checks the relative URLs and `application/wasm` under a repository subpath. A manual run of Linux verification from `main` can publish that tested directory to GitHub Pages after all verification jobs pass. First publication and a smoke test at the hosted URL follow release approval. [Deployment runbook](docs/deployment.md)
 
 ## Milestones and acceptance criteria
 
