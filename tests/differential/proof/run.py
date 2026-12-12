@@ -43,7 +43,7 @@ def run_command(args, cwd, label):
     return stdout, stderr
 
 
-def verify_layout(header, text_bytes):
+def verify_layout(header, text_size):
     for field in (
         r"Class:\s+ELF32", r"Data:\s+.*little endian", r"Type:\s+EXEC\b.*",
         r"Machine:\s+RISC-V", rf"Entry point address:\s+0x{BOOT:x}",
@@ -53,10 +53,12 @@ def verify_layout(header, text_bytes):
 
     loads = re.findall(r"^\s*LOAD\s+(0x[0-9a-f]+(?:\s+0x[0-9a-f]+){4})\s", header, re.MULTILINE)
     segments = sorted(tuple(int(value, 16) for value in load.split()[1:]) for load in loads)
-    expected = [(TEXT, TEXT, 24, 24), (DATA, DATA, 0, 0xC000), (BOOT, BOOT, 128, 128)]
+    expected = [(TEXT, TEXT, text_size, text_size), (DATA, DATA, 0, BOOT - DATA), (BOOT, BOOT, 128, 128)]
     if segments != expected:
         raise ValueError(f"unexpected ELF LOAD segments (VMA, LMA, file size, memory size): {segments}")
 
+
+def verify_fixture_bytes(text_bytes):
     expected_bytes = b"".join(word.to_bytes(4, "little") for word in EXPECTED_WORDS)
     if text_bytes != expected_bytes:
         raise ValueError(f"unexpected .text bytes: {text_bytes.hex(' ')}; expected {expected_bytes.hex(' ')}")
@@ -105,42 +107,53 @@ def verify_transcript(transcript, expected):
             raise ValueError(f"{label}: expected 0x{value:08x}, got {line!r}")
 
 
+def resolve_tools(names):
+    paths = [shutil.which(name) for name in names]
+    missing = [name for name, path in zip(names, paths) if path is None]
+    if missing:
+        raise ValueError(f"missing tools: {', '.join(missing)}")
+    return [str(Path(path).resolve()) for path in paths]
+
+
+def record_versions(spike, binutils, work):
+    _, help_text = run_command([spike, "--help"], work, "spike-help")
+    banner = help_text.splitlines()
+    if not banner or banner[0] != SPIKE_BANNER:
+        raise ValueError(f"expected {SPIKE_BANNER!r} from spike --help")
+    versions = [banner[0]]
+    for label, tool in binutils.items():
+        stdout, _ = run_command([tool, "--version"], work, f"{label}-version")
+        version = stdout.splitlines()
+        if not version or not version[0].startswith("GNU "):
+            raise ValueError(f"expected a GNU binutils version from {tool} --version")
+        versions.append(version[0])
+    (work / "versions.txt").write_text("\n".join(versions) + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--spike", default="spike", help="Spike v1.1.0 executable or path")
     args = parser.parse_args()
     try:
-        tools = [shutil.which(name) for name in (args.spike, *BINUTILS)]
-        missing = [name for name, tool in zip((args.spike, *BINUTILS), tools) if tool is None]
-        if missing:
-            raise ValueError(f"missing tools: {', '.join(missing)}")
-        spike, assembler, linker, objcopy, readelf = (str(Path(tool).resolve()) for tool in tools)
+        spike, assembler, linker, objcopy, readelf = resolve_tools((args.spike, *BINUTILS))
 
         output = HERE.parents[2] / "build" / "spike-proof"
         output.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix="run-", dir=output))
         print(f"Proof artifacts: {work}", flush=True)
 
-        _, help_text = run_command([spike, "--help"], work, "spike-help")
-        banner = help_text.splitlines()
-        if not banner or banner[0] != SPIKE_BANNER:
-            raise ValueError(f"expected {SPIKE_BANNER!r} from spike --help")
-        versions = [banner[0]]
-        for label, tool in zip(("as", "ld", "objcopy", "readelf"), (assembler, linker, objcopy, readelf)):
-            stdout, _ = run_command([tool, "--version"], work, f"{label}-version")
-            version = stdout.splitlines()
-            if not version or not version[0].startswith("GNU "):
-                raise ValueError(f"expected a GNU binutils version from {tool} --version")
-            versions.append(version[0])
-        (work / "versions.txt").write_text("\n".join(versions) + "\n", encoding="utf-8")
+        record_versions(spike, dict(zip(("as", "ld", "objcopy", "readelf"),
+                                        (assembler, linker, objcopy, readelf))), work)
 
         run_command([assembler, "-march=rv32i", "-mabi=ilp32", "-mno-relax", "-mlittle-endian",
-                     "-o", "fixture.o", str(HERE / "fixture.S")], work, "assemble")
+                     "-I", str(HERE), "-o", "fixture.o", str(HERE / "fixture.S")], work, "assemble")
         run_command([linker, "-m", "elf32lriscv", "--no-relax", "-T", str(HERE / "fixture.ld"),
                      "-o", "fixture.elf", "fixture.o"], work, "link")
         run_command([objcopy, "-j", ".text", "-O", "binary", "fixture.elf", "fixture.bin"], work, "extract-text")
         header, _ = run_command([readelf, "-h", "-l", "-W", "fixture.elf"], work, "layout")
-        verify_layout(header, (work / "fixture.bin").read_bytes())
+        text_bytes = (work / "fixture.bin").read_bytes()
+        verify_layout(header, len(text_bytes))
+        verify_fixture_bytes(text_bytes)
 
         commands, expected = debugger_case()
         (work / "debugger.txt").write_bytes(commands.encode("ascii"))

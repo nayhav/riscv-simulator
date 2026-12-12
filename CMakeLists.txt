@@ -20,6 +20,9 @@ target_link_libraries(riscsim PRIVATE riscsim_core)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(riscsim_differential EXCLUDE_FROM_ALL tests/differential/native_runner.cpp)
+    target_link_libraries(riscsim_differential PRIVATE riscsim_core)
+
     function(add_riscsim_test name source)
         add_executable(riscsim_${name} ${source})
         target_link_libraries(riscsim_${name} PRIVATE riscsim_core)

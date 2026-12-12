@@ -1,6 +1,6 @@
 # Spike reference proof
 
-The live fixture passed on Ubuntu 24.04.5 under WSL 2 using the patched Spike v1.1.0 build, GCC 13.3.0, and GNU binutils 2.42. The runner checked the ELF layout and instruction bytes, then observed the entry, register, PC, and memory values before `EBREAK`. A hosted run with the patch is pending. [Linux setup and CI](../../../docs/linux-verification.md)
+The live fixture passed on Ubuntu 24.04.5 under WSL 2 using the patched Spike v1.1.0 build, GCC 13.3.0, and GNU binutils 2.42. The runner checked the ELF layout and instruction bytes, then observed the entry, register, PC, and memory values before `EBREAK`. [Linux setup and CI](../../../docs/linux-verification.md)
 
 ## Reproduce on Ubuntu 24.04 or Ubuntu under WSL
 
@@ -22,4 +22,4 @@ To rerun the fixture with an existing binary from the pinned source, use `python
 - Spike reaches the ELF stub and then the fixture entry. At fixture entry, `x0`–`x31` and the observed data window are zero. Four instructions later the PC is `0x80000010`, `x5 = 0x80004000`, `x6 = 0x80ff7f01`, and `x10 = 0x01fefe02`. The aligned store then places `01 7f ff 80` at `0x80004004`–`0x80004007`. The last snapshot is at `0x80000014`, immediately before `EBREAK`, followed by `quit`.
 - Spike v1.1.0's debugger source selects 8-, 4-, 2-, or 1-byte memory reads by address and prints an XLEN-wide value. At `0x80004000` the stored word is in the high half of the 8-byte read, so the printed low 32 bits should be zero. At `0x80004004`, `0x80004005`, `0x80004006`, and `0x80004007`, the expected printed values are `0x80ff7f01`, `0x0000007f`, `0x000080ff`, and `0x00000080`. Each is checked as an eight-digit hex token. [Spike v1.1.0 debugger source](https://github.com/riscv-software-src/riscv-isa-sim/blob/v1.1.0/riscv/interactive.cc)
 
-This proof compares Spike with fixed fixture expectations. Simulator-to-Spike differential testing remains a separate milestone.
+This proof compares Spike with fixed fixture expectations. The differential suite uses the same fixture and adds a native simulator trace. [Spike differential testing](../README.md)

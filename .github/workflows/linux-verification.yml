@@ -56,20 +56,24 @@ jobs:
         run: cmake -P samples/images.cmake
 
   spike-proof:
-    name: Live Spike fixture proof
+    name: Spike proof and differential suite
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
-      - name: Install Spike build and fixture tools
+      - name: Install Spike build and differential tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential git device-tree-compiler python3 binutils-riscv64-unknown-elf
-      - name: Build pinned Spike and run the proof
-        run: bash tests/differential/proof/verify-linux.sh
-      - name: Retain proof records
+          sudo apt-get install -y --no-install-recommends build-essential git cmake ninja-build device-tree-compiler python3 binutils-riscv64-unknown-elf
+      - name: Build the native state runner
+        run: |
+          cmake -S . -B build/spike-native -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/spike-native --target riscsim_differential
+      - name: Build pinned Spike and run the proof and comparison
+        run: bash tests/differential/proof/verify-linux.sh build/spike-native/riscsim_differential
+      - name: Retain Spike and differential records
         if: ${{ always() }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
@@ -78,4 +82,5 @@ jobs:
             build/spike-proof/setup-*/toolchain.txt
             build/spike-proof/setup-*/build.log
             build/spike-proof/run-*/
+            build/spike-differential/run-*/
           if-no-files-found: warn

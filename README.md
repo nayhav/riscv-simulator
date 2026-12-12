@@ -1,6 +1,6 @@
 # RISC-V simulator and debugger
 
-The C++20 core implements 37 RV32I instructions, `.hex` and `.bin` loading, and simulator-specific `EBREAK` termination. The native debugger supports stepping, bounded runs, breakpoints, disassembly, and batch scripts. Simulator-to-Spike differential testing, the browser demo, and deployment remain pending. [Debugger commands](docs/debugger.md) · [Core API and behavior](docs/core.md) · [Implementation plan](IMPLEMENTATION_PLAN.md) · [Linux verification](docs/linux-verification.md)
+The C++20 core implements 37 RV32I instructions, `.hex` and `.bin` loading, and simulator-specific `EBREAK` termination. The native debugger supports stepping, bounded runs, breakpoints, disassembly, and batch scripts. The Linux differential suite compares the native simulator with pinned Spike. The browser demo and deployment remain planned. [Debugger commands](docs/debugger.md) · [Core API and behavior](docs/core.md) · [Spike differential testing](tests/differential/README.md) · [Implementation plan](IMPLEMENTATION_PLAN.md)
 
 ## Build and test on Windows
 

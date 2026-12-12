@@ -1,6 +1,6 @@
 # Simulator core
 
-`riscsim_core` is a C++20 static library with deterministic, single-instruction execution. Its public headers live under `include/riscsim/`. The native debugger calls the core through `DebugSession`. File I/O and display belong to callers. Simulator-to-Spike differential testing, the WebAssembly interface, and deployment are pending. [Native debugger](debugger.md) · [Implementation plan](../IMPLEMENTATION_PLAN.md) · [Linux verification](linux-verification.md)
+`riscsim_core` is a C++20 static library with deterministic, single-instruction execution. Its public headers live under `include/riscsim/`. The native debugger calls the core through `DebugSession`. File I/O and display belong to callers. The Spike differential runner uses `Machine` directly. [Native debugger](debugger.md) · [Implementation plan](../IMPLEMENTATION_PLAN.md) · [Spike differential testing](../tests/differential/README.md)
 
 ## Public API
 

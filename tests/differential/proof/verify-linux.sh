@@ -6,8 +6,25 @@ if [[ $(uname -s) != Linux ]]; then
     exit 1
 fi
 
+runner=
+if (( $# > 1 )); then
+    echo 'Usage: verify-linux.sh [path-to-riscsim_differential]' >&2
+    exit 1
+fi
+if (( $# == 1 )); then
+    if [[ ! -f "$1" || ! -x "$1" ]]; then
+        printf 'Missing native differential runner: %s\n' "$1" >&2
+        exit 1
+    fi
+    runner=$(realpath -- "$1")
+fi
+
 export LC_ALL=C
-for tool in git gcc g++ make dtc python3 riscv64-unknown-elf-{as,ld,objcopy,readelf}; do
+tools=(git gcc g++ make dtc python3 riscv64-unknown-elf-{as,ld,objcopy,readelf})
+if [[ -n "$runner" ]]; then
+    tools+=(riscv64-unknown-elf-objdump)
+fi
+for tool in "${tools[@]}"; do
     if ! command -v "$tool" >/dev/null; then
         printf 'Missing tool: %s. See docs/linux-verification.md for packages.\n' "$tool" >&2
         exit 1
@@ -59,3 +76,6 @@ CC=gcc CXX=g++ ../source/configure --prefix="$work/install"
 make -j2
 make install
 python3 "$proof_dir/run.py" --spike "$work/install/bin/spike"
+if [[ -n "$runner" ]]; then
+    python3 "$proof_dir/../run.py" --spike "$work/install/bin/spike" --runner "$runner"
+fi
