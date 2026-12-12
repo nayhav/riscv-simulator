@@ -1,6 +1,6 @@
 # RISC-V simulator and debugger
 
-The C++20 core implements 37 RV32I instructions, `.hex` and `.bin` loading, and simulator-specific `EBREAK` termination. The native debugger supports stepping, bounded runs, breakpoints, disassembly, and batch scripts. Linux validation, the live Spike proof and differential comparison, the browser demo, and deployment remain pending. [Debugger commands](docs/debugger.md) · [Core API and behavior](docs/core.md) · [Implementation plan](IMPLEMENTATION_PLAN.md) · [Linux verification](docs/linux-verification.md)
+The C++20 core implements 37 RV32I instructions, `.hex` and `.bin` loading, and simulator-specific `EBREAK` termination. The native debugger supports stepping, bounded runs, breakpoints, disassembly, and batch scripts. Simulator-to-Spike differential testing, the browser demo, and deployment remain pending. [Debugger commands](docs/debugger.md) · [Core API and behavior](docs/core.md) · [Implementation plan](IMPLEMENTATION_PLAN.md) · [Linux verification](docs/linux-verification.md)
 
 ## Build and test on Windows
 
@@ -16,7 +16,7 @@ cmake --build --preset native-release
 ctest --preset native-release --output-on-failure
 ```
 
-CTest passes `7/7` in both Windows presets and under MSVC AddressSanitizer. The batch tests exercise all three samples, and the LLVM assembly check reproduced all three checked-in images on Windows. The separate GNU assembly check is pending. [Sample programs and assembly checks](samples/README.md)
+CTest passes `7/7` in Debug and Release on Windows and Ubuntu 24.04 under WSL 2, and under MSVC AddressSanitizer on Windows. The batch tests exercise all three samples. LLVM on Windows and GNU binutils on Ubuntu both reproduced the three checked-in images. [Sample programs and assembly checks](samples/README.md)
 
 ## Try the debugger
 

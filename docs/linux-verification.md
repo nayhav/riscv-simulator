@@ -1,8 +1,10 @@
 # Linux verification
 
-The [Linux verification workflow](../.github/workflows/linux-verification.yml) is prepared for GitHub-hosted `ubuntu-24.04` runners. It runs the native Debug and Release CTest presets, the GNU sample image check, and the live Spike proof in separate jobs. The workflow has no hosted run yet. [GitHub-hosted runner labels](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#choosing-github-hosted-runners)
+The Linux verification workflow runs the native Debug and Release CTest presets, the GNU sample image check, and the live Spike proof in separate jobs on GitHub-hosted `ubuntu-24.04` runners. The first hosted Spike job failed during compilation with GCC 13.3.0, before reaching the fixture. [Linux verification workflow](../.github/workflows/linux-verification.yml)
 
-In the current Windows workspace, `wsl --list --verbose` returned `Access is denied.` and `Wsl/E_ACCESSDENIED`. No usable Docker CLI or local Docker engine endpoint was found. LLVM rebuilt all three sample images byte-for-byte and produced a proof fixture ELF that passed the static layout and instruction-byte checks. GNU binutils verification, native Linux execution, and the live Spike proof still require a Linux host. [Windows LLVM assembly check](../samples/README.md#windows-llvm-assembly-check)
+On Ubuntu 24.04.5 under WSL 2, all seven native CTest tests passed in both Debug and Release with GCC 13.3.0. GNU binutils 2.42 reproduced all three sample images byte-for-byte. [Sample image checks](../samples/README.md#gnu-assembly-check)
+
+The patched Spike build and live fixture also passed in that environment. The fixture used GNU binutils 2.42, device-tree-compiler 1.7.0, and Python 3.12.3. A hosted run with the patch is pending. [Spike reference proof](../tests/differential/proof/README.md)
 
 ## Run on Ubuntu 24.04
 
@@ -26,8 +28,10 @@ cmake -P samples/images.cmake
 bash tests/differential/proof/verify-linux.sh
 ```
 
-The Spike script fetches and checks the exact candidate commit, builds it in an isolated directory, and checks one RV32I fixture against fixed expectations up to the checkpoint immediately before `EBREAK`. The build log and host tool versions are saved under `build/spike-proof/setup-*`. ELF headers, instruction bytes, debugger input and transcripts, tool versions, and command logs are saved under `build/spike-proof/run-*`. Simulator-to-Spike differential testing remains a separate task. [Spike proof and expected checkpoints](../tests/differential/proof/README.md)
+The Spike script checks out v1.1.0 at `530af85d83781a3dae31a4ace84a573ec255fefa` and applies a local backport that adds `<cstdint>` to Spike's `fesvr/device.h`. GCC 13 requires this include for the fixed-width integer types used by that header. The script stops before configuring Spike if the patch fails to apply. [Compatibility patch](../tests/differential/proof/spike-v1.1.0-gcc13.patch) · [Upstream fix](https://github.com/riscv-software-src/riscv-isa-sim/commit/0a7bb5403d0290cea8b2356179d92e4c61ffd51d)
+
+The script builds Spike in an isolated directory and checks one RV32I fixture against fixed expectations up to the checkpoint immediately before `EBREAK`. The build log, host tool versions, and applied patch name are saved under `build/spike-proof/setup-*`. ELF headers, instruction bytes, debugger input and transcripts, tool versions, and command logs are saved under `build/spike-proof/run-*`. Simulator-to-Spike differential testing remains a separate task. [Spike proof and expected checkpoints](../tests/differential/proof/README.md)
 
 ## Run on GitHub Actions
 
-Once a GitHub repository contains the workflow on its default branch, open **Actions → Linux verification → Run workflow**. Pushes to `main` and pull requests also trigger it. Inspect each job separately. The live Spike job retains the available logs and fixture artifacts as `spike-proof-records`, including on failure. [Manual workflow runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+Open **Actions → Linux verification → Run workflow** on GitHub. Pushes to `main` and pull requests also trigger the workflow. The live Spike job retains the available logs and fixture artifacts as `spike-proof-records`, including on failure. [Manual workflow runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)

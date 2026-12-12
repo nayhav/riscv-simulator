@@ -23,6 +23,7 @@ printf 'Spike build artifacts: %s\n' "$work"
 
 revision=530af85d83781a3dae31a4ace84a573ec255fefa
 upstream=https://github.com/riscv-software-src/riscv-isa-sim.git
+compatibility_patch="$proof_dir/spike-v1.1.0-gcc13.patch"
 mkdir -- "$work/source" "$work/obj"
 
 {
@@ -42,8 +43,16 @@ git -C "$work/source" init --quiet
 git -C "$work/source" fetch --depth=1 "$upstream" "$revision"
 git -C "$work/source" checkout --detach FETCH_HEAD
 actual_revision=$(git -C "$work/source" rev-parse HEAD)
-[[ "$actual_revision" == "$revision" ]]
+if [[ "$actual_revision" != "$revision" ]]; then
+    printf 'Unexpected Spike revision: expected %s, got %s.\n' "$revision" "$actual_revision" >&2
+    exit 1
+fi
 printf 'Checked-out Spike revision: %s\n' "$actual_revision"
+if ! git -C "$work/source" apply --whitespace=error "$compatibility_patch"; then
+    printf 'Failed to apply Spike compatibility patch %s to %s.\n' "${compatibility_patch##*/}" "$actual_revision" >&2
+    exit 1
+fi
+printf 'Applied Spike compatibility patch: %s\n' "${compatibility_patch##*/}" | tee -a "$work/toolchain.txt"
 
 cd -- "$work/obj"
 CC=gcc CXX=g++ ../source/configure --prefix="$work/install"

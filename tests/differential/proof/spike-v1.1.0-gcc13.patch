@@ -1,0 +1,13 @@
+Backport the missing <cstdint> include from upstream Spike commit
+0a7bb5403d0290cea8b2356179d92e4c61ffd51d to v1.1.0.
+
+diff --git a/fesvr/device.h b/fesvr/device.h
+--- a/fesvr/device.h
++++ b/fesvr/device.h
+@@ -4,5 +4,6 @@
+ #include <vector>
+ #include <queue>
++#include <cstdint>
+ #include <cstring>
+ #include <string>
+ #include <functional>

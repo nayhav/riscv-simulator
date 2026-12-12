@@ -18,7 +18,7 @@ cmake -P samples/images.cmake
 
 To regenerate the images after changing assembly, run `cmake -DGENERATE=ON -P samples/images.cmake` and then rerun the check. The script builds uncompressed RV32I with linker relaxation disabled, extracts `.text`, and compares the little-endian words with the checked-in images. Generation writes canonical words without comments. Intermediate build files are ignored under `build/sample-images/`.
 
-The GNU assembly check is pending because `riscv64-unknown-elf-as` is unavailable in the Windows environment and WSL returns `Wsl/E_ACCESSDENIED`. [Linux setup and CI](../docs/linux-verification.md)
+The GNU assembly check reproduced all three images on Ubuntu 24.04.5 under WSL 2 with GNU binutils 2.42. [Linux setup and CI](../docs/linux-verification.md)
 
 ## Windows LLVM assembly check
 
